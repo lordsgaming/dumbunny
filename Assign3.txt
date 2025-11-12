@@ -1,0 +1,36 @@
+import pandas as pd
+import re
+import string
+from sklearn.model_selection import train_test_split, cross_val_score, GridSearchCV
+from sklearn.linear_model import LogisticRegression
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.preprocessing import LabelEncoder
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+
+df = pd.read_csv("SMSSpamCollection")
+df['cleaned_message'] = df['message'].apply(lambda text: re.sub(r'\d+', ' ', text.lower()).translate(str.maketrans(' ', ' ', string.punctuation)).strip())
+
+le = LabelEncoder()
+df['label_num'] = le.fit_transform(df['label'])
+
+x, y = df['cleaned_message'], df['label_num']
+X_train, X_test, y_train, y_test = train_test_split(x, y, test_size=0.2, random_state=42)
+
+vectorizer = TfidfVectorizer(stop_words='english')
+X_train_vec, X_test_vec = vectorizer.fit_transform(X_train), vectorizer.transform(X_test)
+
+nb_model = MultinomialNB().fit(X_train_vec, y_train)
+y_pred_nb = nb_model.predict(X_test_vec)
+
+lr_model = LogisticRegression(max_iter=1000).fit(X_train_vec, y_train)
+y_pred_lr = lr_model.predict(X_test_vec)
+
+def evalute_model(y_true, y_pred, model_name):
+    print("ACCURACY:", accuracy_score(y_true, y_pred))
+    print("PRECISION:", precision_score(y_true, y_pred))
+    print("RECALL:", recall_score(y_true, y_pred))
+    print("F1 SCORE:", f1_score(y_true, y_pred))
+
+evalute_model(y_test, y_pred_nb, "NAIVE BAYES")
+evalute_model(y_test, y_pred_lr, "LOGISTIC REGRESSION")

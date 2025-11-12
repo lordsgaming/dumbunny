@@ -1,0 +1,37 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+
+# Load dataset
+df = pd.read_csv("/content/Admission_Predict-Admission_Predict.csv")
+
+# Convert target column to binary (1 = high chance, 0 = low chance)
+df["Chance of Admit"] = df["Chance of Admit"].apply(lambda x: 1 if x > 0.75 else 0)
+
+# Select features and target
+X = df[["GRE Score", "TOEFL Score", "CGPA"]]
+y = df["Chance of Admit"]
+
+# Split data into training and testing sets
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# Train Decision Tree model
+model = DecisionTreeClassifier(max_depth=3, random_state=42)
+model.fit(X_train, y_train)
+
+# Predict
+y_pred = model.predict(X_test)
+
+# Evaluation metrics
+print("Accuracy :", accuracy_score(y_test, y_pred))
+print("Precision:", precision_score(y_test, y_pred))
+print("Recall   :", recall_score(y_test, y_pred))
+print("F1 Score :", f1_score(y_test, y_pred))
+
+# Plot the Decision Tree
+plt.figure(figsize=(15, 8))
+plot_tree(model, feature_names=X.columns, class_names=['Not Admitted', 'Admitted'], filled=True, rounded=True)
+plt.show()
